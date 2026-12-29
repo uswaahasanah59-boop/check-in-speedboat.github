@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHECK IN TIKET KURSI SPEEDBOAT SAMARINDA MELAK</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" href="dishubkotasamarinda.png" sizes="any">
+
+<!-- Memanggil file CSS terpisah -->
+<link rel="stylesheet" href="style.css">
+
+<!-- Library Scanner, Barcode QR Generator, Protokol MQTT, dan Export Excel -->
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Loading Overlay -->
+<div id="pageLoader" role="status" aria-live="polite">
+    <div class="loader-spinner"></div>
+    <span id="pageLoaderText">Memuat halaman...</span>
+</div>
+
+<!-- ================= HEADER UTAMA (MUNCUL DI HALAMAN HOME, INFORMASI, ABOUT) ================= -->
+<header id="publicHeader" class="lp-header">
+    <div class="lp-logos">
+        <img src="polnes.png" alt="Logo Polnes" onerror="this.style.display='none'">
+        <img src="ti.png" alt="Logo Teknologi Informasi" onerror="this.style.display='none'">
+    </div>
+    <nav class="lp-nav">
+        <button type="button" class="lp-nav-btn active-nav" data-screen="screen-home" onclick="switchPublicPage('screen-home')">HOME</button>
+        <button type="button" class="lp-nav-btn" onclick="navigateWithLoading('screen-login', 'Memuat halaman Login...')">LOGIN</button>
+        <button type="button" class="lp-nav-btn" onclick="goToSeatMap()">DENAH<br>KURSI</button>
+        <button type="button" class="lp-nav-btn" data-screen="screen-info" onclick="switchPublicPage('screen-info')">INFORMASI</button>
+        <button type="button" class="lp-nav-btn" data-screen="screen-about" onclick="switchPublicPage('screen-about')">ABOUT<br>PERANGKAT</button>
+    </nav>
+    <div class="lp-hamburger-box">
+        <button type="button" class="lp-hamburger" onclick="toggleLpDrawer()" aria-label="Buka menu">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+</header>
+
+<!-- ================= HALAMAN 1: HOME / JUDUL SENDIRI ================= -->
+<section id="screen-home" class="screen public-page active">
+    <div class="lp-frame">
+        <div class="lp-page-body">
+            <div class="lp-welcome-ribbon">SELAMAT DATANG</div>
+            <div class="lp-hero-banner">
+                <img src="hero-dermaga.jpg" alt="Layanan Check In Speedboat" class="lp-hero-bg" onerror="this.style.display='none'">
+                <div class="lp-hero-overlay"></div>
+                <div class="lp-hero-content">
+                    <h1 class="lp-hero-title">LAYANAN CHECK IN<br>SPEEDBOAT<br>SAMARINDA – MELAK</h1>
+                    <div class="lp-hero-actions">
+                        <button type="button" class="lp-amber-btn sm" onclick="switchPublicPage('screen-info')">Lihat Informasi</button>
+                        <button type="button" class="lp-outline-white-btn" onclick="goToSeatMap()">Cek Denah Kursi</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <footer class="lp-bottom-footer">© Uswatun Hasanah 2027. All rights reserved.</footer>
+    </div>
+</section>
+
+<!-- ================= HALAMAN 2: INFORMASI & KEBERANGKATAN SENDIRI ================= -->
+<section id="screen-info" class="screen public-page">
+    <div class="lp-frame">
+        <div class="lp-page-body">
+            <div class="lp-section-title-box">Informasi &amp; Keberangkatan</div>
+
+            <div class="lp-info-grid">
+                <div class="lp-info-left">
+                    <div class="lp-boat-photo-wrap">
+                        <img src="speedboat.jpg" alt="Speedboat Samarinda Melak" class="lp-boat-photo" onerror="this.style.display='none'">
+                    </div>
+                    <div class="lp-brown-card">
+                        <p>Taxi speedboat Samarinda Melak merupakan layanan angkutan sungai penumpang menggunakan kapal cepat (speedboat) di Jalur Sungai Mahakam yang menghubungkan Samarinda (Kalimantan Timur) dan Melak (Kutai Barat).</p>
+                        <p>Check-in tiket keberangkatan speedboat Samarinda – Melak. Untuk petugas lapangan, silakan masuk melalui menu <b>Login</b>. Untuk penumpang, cek ketersediaan kursi di menu <b>Denah Kursi</b>.</p>
+                    </div>
+                </div>
+
+                <div class="lp-info-right">
+                    <div class="lp-sub-title-box">Informasi Keberangkatan</div>
+                    <div class="lp-detail-card">
+                        <div class="lp-detail-item">
+                            <span class="lp-detail-label">Rute</span>
+                            <span class="lp-detail-value">Samarinda (Dermaga Mahakam Ilir) → Melak</span>
+                        </div>
+                        <div class="lp-detail-item">
+                            <span class="lp-detail-label">Estimasi Berangkat</span>
+                            <span class="lp-detail-value">08.30 – 09.20 WITA</span>
+                        </div>
+                        <div class="lp-detail-item">
+                            <span class="lp-detail-label">Kapasitas</span>
+                            <span class="lp-detail-value">27 / 28 Kursi per Speedboat</span>
+                        </div>
+                    </div>
+                    <p class="lp-info-note">Penumpang wajib menunjukkan <b>QR Code tiket</b> kepada petugas saat proses check-in boarding.</p>
+                    <div class="lp-cta-row">
+                        <button type="button" class="lp-amber-btn sm" onclick="navigateWithLoading('screen-login', 'Memuat halaman Login...')">Login Petugas</button>
+                        <button type="button" class="lp-amber-btn sm" onclick="goToSeatMap()">Cek Denah Kursi</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <footer class="lp-bottom-footer">© Uswatun Hasanah 2027. All rights reserved.</footer>
+    </div>
+</section>
+
+<!-- ================= HALAMAN 3: ABOUT PERANGKAT SENDIRI ================= -->
+<section id="screen-about" class="screen public-page">
+    <div class="lp-frame">
+        <div class="lp-page-body centered">
+            <div class="lp-section-title-box wide">ABOUT PERANGKAT</div>
+
+            <div class="lp-device-photos">
+                <img src="perangkat-1.jpg" alt="Perangkat ESP32 dan GM66" onerror="this.style.display='none'">
+                <img src="perangkat-2.jpg" alt="Rangkaian Scanner IoT" onerror="this.style.display='none'">
+            </div>
+
+            <div class="lp-about-card">
+                <p><b>Layanan Check-In Speedboat Samarinda – Melak</b> merupakan sebuah sistem manifest tiket kursi berbasis IoT (<b>ESP32 + Scanner GM66</b>) menggunakan protokol <b>MQTT</b> secara real-time.</p>
+                <p>Dikembangkan untuk mengoptimalkan layanan keberangkatan dan pencatatan manifest penumpang di Dermaga Mahakam Ilir.</p>
+            </div>
+
+            <div class="lp-cta-row" style="margin-top:20px;">
+                <button type="button" class="lp-amber-btn sm" onclick="switchPublicPage('screen-home')">Kembali ke Home</button>
+            </div>
+        </div>
+        <footer class="lp-bottom-footer">© Uswatun Hasanah 2027. All rights reserved.</footer>
+    </div>
+</section>
+
+<!-- ================= SCREEN 4: DENAH KURSI PUBLIK (TANPA LOGIN) ================= -->
+<section id="screen-public-seats" class="screen">
+    <div class="app-shell">
+        <div class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="icon-btn back-btn" onclick="goHomeWithLoading()" title="Kembali ke Beranda" aria-label="Kembali">← <span>Back</span></button>
+                <h2 class="topbar-title">Cek Denah Kursi</h2>
+            </div>
+            <span id="public-db-status" class="status-pill"><span class="status-dot"></span> OFFLINE</span>
+        </div>
+
+        <div class="content-pad">
+            <div class="card">
+                <label for="publicBoatSelect" style="display:block; font-size:13px; font-weight:700; margin-bottom:8px;">
+                    Pilih Armada Speedboat:
+                </label>
+                <select id="publicBoatSelect" onchange="switchPublicBoat(this.value)" class="select-input"></select>
+                <div class="small" style="margin-top:8px;">
+                    Tersedia: <b id="publicAvailCount" style="color:var(--primary);">28</b> dari 28 kursi kosong
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title-row">
+                    <h3>
+                        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                        Denah kursi
+                    </h3>
+                    <span class="badge-realtime">REAL-TIME</span>
+                </div>
+                <div class="legend">
+                    <div class="leg-item"><span class="leg-box" style="background:var(--empty-bg);"></span> Kosong</div>
+                    <div class="leg-item"><span class="leg-box" style="background:var(--booked-bg);"></span> Tiket dipesan</div>
+                    <div class="leg-item"><span class="leg-box" style="background:var(--success-bg);"></span> Telah check-in</div>
+                </div>
+                <div id="publicSeatsGrid" class="grid"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Drawer Menu Sidebar -->
+<div id="lpDrawerOverlay" class="lp-drawer-overlay" onclick="toggleLpDrawer(false)">
+    <div class="lp-drawer" onclick="event.stopPropagation()">
+        <div class="lp-drawer-header">
+            <span style="font-weight:800; font-size:15px;">MENU NAVIGASI</span>
+            <button type="button" class="lp-drawer-close" onclick="toggleLpDrawer(false)">&times;</button>
+        </div>
+        <button type="button" class="lp-nav-btn" onclick="toggleLpDrawer(false); switchPublicPage('screen-home');">HOME</button>
+        <button type="button" class="lp-nav-btn" onclick="toggleLpDrawer(false); navigateWithLoading('screen-login', 'Memuat halaman Login...');">LOGIN PETUGAS</button>
+        <button type="button" class="lp-nav-btn" onclick="toggleLpDrawer(false); goToSeatMap();">DENAH KURSI</button>
+        <button type="button" class="lp-nav-btn" onclick="toggleLpDrawer(false); switchPublicPage('screen-info');">INFORMASI</button>
+        <button type="button" class="lp-nav-btn" onclick="toggleLpDrawer(false); switchPublicPage('screen-about');">ABOUT PERANGKAT</button>
+    </div>
+</div>
+
+<!-- ================= SCREEN 1: LOGIN ================= -->
+<section id="screen-login" class="screen">
+    <header class="login-topbar">
+        <div class="login-brand-wrap">
+            <button type="button" class="icon-btn back-btn" onclick="goHomeWithLoading()" title="Kembali ke Home" aria-label="Kembali ke Home">← <span>Back</span></button>
+            <div class="login-brand-badge">
+                <svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h5.5"/></svg>
+            </div>
+            <div>
+                <div class="login-brand-title">SIAP MELAYANI DENGAN SEPENUH HATI</div>
+                <div class="login-brand-sub">DERMAGA MAHAKAM ILIR</div>
+            </div>
+        </div>
+        <button type="button" class="help-pill-btn" onclick="showToast('Hubungi admin operasional dermaga untuk bantuan akun.')">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Pusat bantuan</span>
+        </button>
+    </header>
+
+    <div class="login-stage">
+        <div class="login-card">
+            <div class="login-visual-panel">
+                <span class="ops-badge"><span class="ops-dot"></span>OPERASIONAL KEBERANGKATAN</span>
+                <h2 class="visual-headline">Layanan Keberangkatan<br>Speedboat Samarinda - Melak</h2>
+                <div class="route-map-box">
+                    <span class="route-map-label">SKEMA RUTE</span>
+                    <svg class="route-map-svg" viewBox="0 0 420 230" preserveAspectRatio="none">
+                        <g fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2">
+                            <path d="M-20 40 C 30 90, 40 160, 10 250"/>
+                            <path d="M10 10 C 60 80, 75 160, 45 250"/>
+                            <path d="M40 -10 C 90 70, 105 160, 80 250"/>
+                            <path d="M270 250 C 300 170, 325 100, 385 -10"/>
+                            <path d="M300 250 C 330 170, 355 110, 415 10"/>
+                        </g>
+                        <path d="M 96 158 C 145 140, 155 116, 200 112 C 250 108, 265 82, 315 70"
+                              fill="none" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round"/>
+                        <circle cx="96" cy="158" r="14" fill="rgba(255,140,80,0.22)"/>
+                        <circle cx="96" cy="158" r="7" fill="#5e1b18" stroke="#ffffff" stroke-width="2.5"/>
+                        <circle cx="315" cy="70" r="14" fill="rgba(255,140,80,0.22)"/>
+                        <circle cx="315" cy="70" r="7" fill="#5e1b18" stroke="#ffffff" stroke-width="2.5"/>
+                    </svg>
+                    <div class="route-point start">
+                        <div class="route-point-kicker">TITIK AWAL</div>
+                        <div class="route-point-name">Samarinda</div>
+                    </div>
+                    <div class="route-point end">
+                        <div class="route-point-kicker">TUJUAN</div>
+                        <div class="route-point-name">Melak</div>
+                    </div>
+                </div>
+                <div class="visual-foot">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                    <span>Untuk petugas lapangan saat keberangkatan</span>
+                </div>
+            </div>
+
+            <div class="login-form-panel">
+                <div class="yellow-kicker">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span>LOGIN KEBERANGKATAN SPEEDBOAT SAMARINDA</span>
+                </div>
+                <h1>Selamat Datang</h1>
+                <p class="login-subtitle">Masuk untuk mengelola sistem keberangkatan.</p>
+                <div id="loginError" class="login-error">Nama pengguna atau kata sandi salah.</div>
+
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="username">Nama pengguna</label>
+                        <div class="input-wrap">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            <input type="text" id="username" placeholder="Masukkan nama pengguna" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Kata sandi</label>
+                        <div class="input-wrap">
+                            <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            <input type="password" id="password" placeholder="Masukkan kata sandi" required>
+                            <button type="button" class="toggle-pw" onclick="togglePassword()" aria-label="Tampilkan kata sandi">
+                                <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="login-options-row">
+                        <label class="remember-label">
+                            <input type="checkbox" id="rememberMe">
+                            <span>Ingat saya</span>
+                        </label>
+                        <button type="button" class="forgot-link" onclick="showToast('Silakan hubungi admin operasional untuk reset kata sandi.')">Lupa kata sandi?</button>
+                    </div>
+                    <button type="submit" class="btn-login-submit">
+                        <span>Masuk</span>
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                </form>
+
+                <div class="access-divider">BANTUAN AKSES</div>
+                <button type="button" class="help-card-btn" onclick="showToast('Hubungi admin operasional dermaga untuk bantuan akun.')">
+                    <div class="help-card-icon">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div>
+                        <div class="help-card-title">Tidak bisa masuk?</div>
+                        <div class="help-card-sub">Hubungi admin operasional untuk bantuan akun.</div>
+                    </div>
+                    <span class="help-card-chevron">›</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="login-bottom-foot">
+        <div style="display:flex; align-items:center; gap:6px;">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Speedboat Samarinda → Melak</span>
+        </div>
+        <p style="font-size:12.5px; color:#64748b; margin:0;">© Uswatun Hasanah 2027. All rights reserved.</p>
+    </footer>
+</section>
+
+<!-- ================= SCREEN 2: PILIH SPEEDBOAT ================= -->
+<section id="screen-boats" class="screen">
+    <div class="app-shell-wide">
+        <div class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="icon-btn back-btn" onclick="logout()" title="Keluar" aria-label="Keluar">← <span>Back</span></button>
+                <h2 class="topbar-title">Pilih Speedboat</h2>
+            </div>
+            <span class="step-pill">LANGKAH 2 / 3</span>
+        </div>
+
+        <div class="content-pad">
+            <div class="boats-split-layout">
+                <div>
+                    <div class="hero-card">
+                        <div class="hero-top">
+                            <span id="db-status" class="status-pill"><span class="status-dot"></span> OFFLINE</span>
+                            <span>DISHUB SAMARINDA</span>
+                        </div>
+                        <div class="hero-route">Samarinda → Melak</div>
+                        <div class="hero-meta">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <span>Estimasi Berangkat 08.30 - 09.20 WITA</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 style="margin-bottom:8px;">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                            Panduan Petugas
+                        </h3>
+                        <p class="small" style="margin:0; line-height:1.6;">
+                            Pilih nama armada speedboat di panel sebelah kanan sesuai tiket penumpang. Setiap armada memiliki 28 kursi dengan pembaruan status real-time melalui server MQTT.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="boats-right-panel">
+                    <h3 style="margin:0 0 4px; font-size:17px;">Pilih Speedboat Sesuai Tiket Penumpang</h3>
+                    <p class="small" style="margin:0 0 16px;">Klik nama speedboat yang akan berangkat hari ini.</p>
+                    <div id="boatListContainer" class="boat-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= SCREEN 3: OPERASIONAL ================= -->
+<section id="screen-ops" class="screen">
+    <div class="app-shell-wide">
+        <div class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="icon-btn back-btn" onclick="navigateWithLoading('screen-boats', 'Kembali ke daftar speedboat...')" title="Kembali" aria-label="Kembali">← <span>Back</span></button>
+                <h2 class="topbar-title">Operasional Keberangkatan</h2>
+            </div>
+            <span class="step-pill">LANGKAH 3 / 3</span>
+        </div>
+
+        <div class="content-pad">
+            <div class="hero-card hero-ops-banner">
+                <div>
+                    <div class="hero-top" style="margin-bottom:4px;"><span>SPEEDBOAT TERPILIH</span></div>
+                    <div id="opsBoatName" class="hero-route" style="margin-bottom:2px;">Berkah Dua Putra</div>
+                    <div class="hero-meta">Samarinda → Melak • Dermaga Mahakam Ilir</div>
+                </div>
+                <span class="capacity-pill">Kapasitas 28 Kursi</span>
+            </div>
+
+            <div class="ops-grid-2col">
+                <div class="card">
+                    <div class="card-title-row">
+                        <h3>
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                            Status Scanner IoT
+                        </h3>
+                        <span id="iotStatusBadge" class="iot-badge">Menunggu koneksi</span>
+                    </div>
+                    <div class="iot-status-panel">
+                        <div class="iot-visual-box">
+                            <span id="iotDot" class="iot-indicator-circle"></span>
+                            <div>
+                                <div style="font-size:13.5px; font-weight:700; color:var(--text-main);">ESP32 + Modul GM66</div>
+                                <div id="iotStatusText" class="small" style="margin-top:2px;">
+                                    Status scanner IoT akan aktif otomatis saat perangkat mengirim data scan.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="small" style="line-height:1.5;">
+                            Pastikan modul scanner berada pada jaringan Wi-Fi yang stabil agar data check-in langsung masuk ke sistem real-time.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-bottom:12px;">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        Kamera &amp; Scanner Boarding
+                    </h3>
+                    <div id="reader"></div>
+                    <div class="btn-row">
+                        <button id="startCamera" type="button" class="btn btn-sm">Mulai kamera HP</button>
+                        <label for="fileScan" class="btn btn-outline btn-sm" style="margin:0;">Upload gambar QR</label>
+                        <input type="file" id="fileScan" accept="image/*" style="display:none;">
+                    </div>
+                    <div id="result" class="status-box" style="margin-top:auto;">
+                        <strong>Status pengecekan</strong><br>
+                        <span id="cameraStatus" class="small">Arahkan kamera atau scanner ke kode QR tiket.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ops-grid-2col">
+                <div class="card log-card">
+                    <div class="card-title-row">
+                        <h3>
+                            <svg class="icon" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                            Server log
+                        </h3>
+                        <span style="font-size:11px; color:#94c1c8;">Live semua perangkat</span>
+                    </div>
+                    <div id="liveLogs">
+                        <div style="color:#7da6ad;">Menunggu aktivitas tiket atau scan...</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title-row">
+                        <h3>
+                            <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            Denah kursi
+                        </h3>
+                        <span class="badge-realtime">REAL-TIME</span>
+                    </div>
+                    <div class="legend">
+                        <div class="leg-item"><span class="leg-box" style="background:var(--empty-bg);"></span> Kosong</div>
+                        <div class="leg-item"><span class="leg-box" style="background:var(--booked-bg);"></span> Tiket dipesan</div>
+                        <div class="leg-item"><span class="leg-box" style="background:var(--success-bg);"></span> Telah check-in</div>
+                    </div>
+                    <div id="seats" class="grid"></div>
+                </div>
+            </div>
+
+            <div class="ops-grid-2col">
+                <div class="card" style="justify-content:center;">
+                    <div class="card-title-row" style="margin-bottom:4px;">
+                        <h3>
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            Penumpang sudah naik
+                        </h3>
+                        <span id="count" class="count-number">0 / 28</span>
+                    </div>
+                    <div class="progress-track">
+                        <div id="progressFill" class="progress-fill"></div>
+                    </div>
+                    <button type="button" onclick="resetData()" class="btn">Speedboat Telah Berangkat →</button>
+                    <div class="small" style="text-align:center; margin-top:8px;">Reset boarding dan simpan ke riwayat.</div>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-bottom:10px;">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        Riwayat keberangkatan
+                    </h3>
+                    <div id="historyList" style="max-height:170px; overflow-y:auto;"></div>
+                    <div class="export-row">
+                        <input type="date" id="exportDate" class="date-input">
+                        <button type="button" onclick="exportDailyExcel()" class="btn btn-sm" style="flex:1.1;">Export Excel</button>
+                    </div>
+                    <button type="button" onclick="clearHistory()" class="btn btn-muted btn-sm">Bersihkan riwayat kapal ini</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- MODAL TIKET -->
+<div id="printModal" class="modal" onclick="closePrint()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <div id="printArea" class="ticket-box">
+            <h2 class="ticket-title">BOARDING PASS</h2>
+            <hr class="ticket-divider">
+            <p class="ticket-info"><b>Speedboat:</b><br><span id="p-speed" style="color:var(--primary); font-weight:800;"></span></p>
+            <p class="ticket-info"><b>No. Kursi:</b> <span id="p-seat" class="ticket-seat-number"></span></p>
+            <div id="p-qrcode"></div>
+            <hr class="ticket-divider">
+            <p class="ticket-footer">Tunjukkan QR Code ini kepada petugas saat menaiki kapal.</p>
+        </div>
+        <div class="flex-gap">
+            <button type="button" onclick="downloadTicket()" class="btn btn-sm" style="flex:1;">Simpan</button>
+            <button type="button" onclick="copyTicketText()" class="btn btn-outline btn-sm" style="flex:1;">Salin</button>
+            <button type="button" onclick="cancelSelectedSeat()" class="btn btn-sm" style="background:var(--danger); flex:1;">Batal</button>
+            <button type="button" onclick="closePrint()" class="btn btn-muted btn-sm" style="width:100%;">Tutup</button>
+        </div>
+    </div>
+</div>
+
+<!-- Memanggil file JavaScript terpisah -->
+<script src="script.js"></script>
+</body>
+</html>
